@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isRecord, parseJson } from "./json.ts";
 
@@ -77,5 +77,26 @@ const loadSeats = async (home: string): Promise<SeatsResult> => {
 	};
 };
 
+const fileMode = 0o600;
+const saveSeats = async (
+	home: string,
+	names: readonly SeatName[],
+): Promise<boolean> => {
+	const file = seatsConfigPath(home);
+	const temporary = `${file}.${randomUUID()}.tmp`;
+	try {
+		await writeFile(temporary, `${JSON.stringify(names)}\n`, {
+			flag: "wx",
+			mode: fileMode,
+		});
+		await rename(temporary, file);
+		return true;
+	} catch {
+		return false;
+	} finally {
+		await rm(temporary, { force: true });
+	}
+};
+
 export type { Seat, SeatName, SeatsResult };
-export { createSeats, isSeatName, loadSeats, seatsConfigPath };
+export { createSeats, isSeatName, loadSeats, saveSeats, seatsConfigPath };

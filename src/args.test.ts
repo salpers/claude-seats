@@ -25,6 +25,20 @@ await test("doctor, install, menu and panel are standalone router commands; esca
 	}
 });
 
+await test("add takes exactly one seat name", (): void => {
+	deepStrictEqual(parseArgs(["add", "dev4"], names), {
+		kind: "add",
+		ok: true,
+		seat: "dev4",
+	});
+	for (const args of [["add"], ["add", "dev4", "dev5"]]) {
+		deepStrictEqual(parseArgs(args, names), {
+			ok: false,
+			reason: "Use cc add <seat>.",
+		});
+	}
+});
+
 await test("a leading selector chooses a seat and consumes only that argument", (): void => {
 	for (const seat of ["main", "dev", "dev2", "dev3"]) {
 		deepStrictEqual(parseArgs([`@${seat}`, "--resume", "abc"], names), {

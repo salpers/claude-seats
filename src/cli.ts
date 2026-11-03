@@ -91,12 +91,13 @@ const select = async (
 	// Setup commands report an invalid seat config themselves.
 	if (
 		parsed.ok &&
-		(parsed.kind === "doctor" ||
+		(parsed.kind === "add" ||
+			parsed.kind === "doctor" ||
 			parsed.kind === "install" ||
 			parsed.kind === "migrate" ||
 			parsed.kind === "migrate-apply")
 	) {
-		await setupCommand(parsed.kind, options);
+		await setupCommand(parsed, options);
 		return;
 	}
 	if (!registry.ok) {

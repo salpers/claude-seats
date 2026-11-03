@@ -58,6 +58,17 @@ Put the seat names in `~/.claude-shared/seats.json`, in registry order:
 - The order breaks ties in the seat selection.
 - After you change the file, run `cc install`, then `cc doctor`.
 
+### Add a seat
+
+```zsh
+cc add dev4                # register the seat and link it like the others
+cc @dev4 auth login        # sign the browser in to this seat's account first
+cc doctor
+```
+
+`cc add` writes `seats.json` (from the default seats if the file does not exist), then runs `cc install`.
+Run it before the first launch on the new seat, so Claude Code does not create its own `plugins/` or `skills/` there.
+
 > [!CAUTION]
 > If the file is not valid, `cc` does not start Claude. `cc doctor` shows the problem.
 
@@ -89,7 +100,7 @@ Put the seat names in `~/.claude-shared/seats.json`, in registry order:
 `cc install` does these steps:
 
 - Links `projects/`, `history.jsonl`, `file-history/`, `shell-snapshots/`, `tasks/` and `sessions/` of each seat to `~/.claude-shared/`.
-- Links `settings.json` of each seat except `main` to `~/.claude/settings.json`.
+- Links `settings.json`, `CLAUDE.md`, `plans/`, `plugins/`, `skills/` and `workflows/` of each seat except `main` to the same entry in `~/.claude/`.
 - Sets the statusline and `autoContinueAtUsageLimit: false`.
 - Does not read credentials, log in or change `.zshrc`.
 - Stops before it changes a file if it finds conflicting data.
@@ -111,6 +122,7 @@ Put the seat names in `~/.claude-shared/seats.json`, in registry order:
 | `cc @` | Show credentials, usage and live sessions for each seat. |
 | `cc doctor` | Check the setup. Change nothing. |
 | `cc install` | Install or repair the setup. |
+| `cc add <seat>` | Add a seat to `seats.json` and install it. |
 | `cc migrate` | Show how existing seat data moves to the shared store. Change nothing. |
 | `cc migrate --apply` | Move existing seat data to the shared store, then install. |
 | `cc menu` | Print the seat table in SwiftBar format. |

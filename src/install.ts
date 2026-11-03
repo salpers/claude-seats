@@ -4,6 +4,8 @@ import type { SetupOptions, SetupReport } from "./doctor.ts";
 import { failFastSettings } from "./handoff-settings.ts";
 import { ensureLaunchSettings } from "./launch-settings.ts";
 import { readProjectFile } from "./project-config-file.ts";
+import type { SeatName } from "./seats.ts";
+import { isSeatName, saveSeats } from "./seats.ts";
 import {
 	createEntry,
 	inspectEntry,
@@ -135,4 +137,48 @@ const install = async (options: SetupOptions): Promise<SetupReport> => {
 	};
 };
 
-export { install };
+const seatNameCheck = (
+	seat: string,
+	names: readonly SeatName[],
+): SetupReport => {
+	if (!isSeatName(seat)) {
+		return failed(
+			'A seat name has lowercase letters, digits and "-", starts with a letter or digit, and is not "none", "shared" or "unknown".',
+		);
+	}
+	if (names.includes(seat)) {
+		return failed(`${seat} is already a seat; run cc doctor to check it.`);
+	}
+	return { messages: [], ok: true };
+};
+
+// Install runs first, so a refused install leaves seats.json unchanged and a rerun retries it.
+const addSeat = async (
+	seat: string,
+	options: SetupOptions & { readonly names: readonly SeatName[] },
+): Promise<SetupReport> => {
+	const checked = seatNameCheck(seat, options.names);
+	if (!checked.ok) {
+		return checked;
+	}
+	const names = [...options.names, seat];
+	const installed = await install({ ...options, names });
+	if (!installed.ok) {
+		return installed;
+	}
+	if (!(await saveSeats(options.home, names))) {
+		return failed(
+			"Cannot write .claude-shared/seats.json; check permissions and rerun cc add.",
+		);
+	}
+	return {
+		messages: [
+			`Added seat ${seat}.`,
+			`Log in once with cc @${seat} auth login; the browser must sign in to this seat's account.`,
+			"Then run cc doctor.",
+		],
+		ok: true,
+	};
+};
+
+export { addSeat, install };
