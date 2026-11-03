@@ -2,7 +2,7 @@ import path from "node:path";
 import process from "node:process";
 import type { SetupOptions, SetupReport } from "./doctor.ts";
 import { doctor } from "./doctor.ts";
-import { install } from "./install.ts";
+import { addSeat, install } from "./install.ts";
 import { stateDirectory } from "./list-seats.ts";
 import { applyMigration, count, formatPlan } from "./migrate.ts";
 import type { Step } from "./migrate-plan.ts";
@@ -14,7 +14,9 @@ import { loadSeats } from "./seats.ts";
 
 const unavailable = 1;
 const zero = 0;
-type SetupCommandName = "doctor" | "install" | "migrate" | "migrate-apply";
+type SetupCommand =
+	| Readonly<{ kind: "add"; seat: string }>
+	| Readonly<{ kind: "doctor" | "install" | "migrate" | "migrate-apply" }>;
 
 const doctorReport = async (options: SetupOptions): Promise<SetupReport> => {
 	const report = await doctor(options);
@@ -82,26 +84,38 @@ const migrateReport = async (
 	};
 };
 
+const commandReport = async (
+	command: SetupCommand,
+	options: SetupOptions,
+	seats: readonly Seat[],
+): Promise<SetupReport> => {
+	const names = seats.map((seat) => seat.name);
+	if (command.kind === "add") {
+		const added = await addSeat(command.seat, { ...options, names });
+		return added;
+	}
+	if (command.kind === "install") {
+		return install({ ...options, names });
+	}
+	if (command.kind === "doctor") {
+		return doctorReport({ ...options, names });
+	}
+	return migrateReport(command.kind, options, seats);
+};
+
 const setupReport = async (
-	command: SetupCommandName,
+	command: SetupCommand,
 	options: SetupOptions,
 ): Promise<SetupReport> => {
 	const registry = await loadSeats(options.home);
 	if (!registry.ok) {
 		return { messages: [registry.reason], ok: false };
 	}
-	const names = registry.seats.map((seat) => seat.name);
-	if (command === "install") {
-		return install({ ...options, names });
-	}
-	if (command === "doctor") {
-		return doctorReport({ ...options, names });
-	}
-	return migrateReport(command, options, registry.seats);
+	return commandReport(command, options, registry.seats);
 };
 
 const setupCommand = async (
-	command: SetupCommandName,
+	command: SetupCommand,
 	options: SeatEnvironment,
 ): Promise<void> => {
 	const report = await setupReport(command, {

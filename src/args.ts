@@ -4,6 +4,7 @@ const noSelector = 0;
 const selectorLength = 1;
 
 type ParsedArgs =
+	| { readonly kind: "add"; readonly ok: true; readonly seat: string }
 	| { readonly kind: "list"; readonly ok: true }
 	| { readonly kind: "doctor"; readonly ok: true }
 	| { readonly kind: "install"; readonly ok: true }
@@ -51,10 +52,22 @@ const parseMigrate = (args: readonly string[]): ParsedArgs => {
 	return { ok: false, reason: "Use cc migrate or cc migrate --apply." };
 };
 
+const addLength = 2;
+const parseAdd = (args: readonly string[]): ParsedArgs => {
+	const [, seat] = args;
+	if (args.length === addLength && typeof seat === "string") {
+		return { kind: "add", ok: true, seat };
+	}
+	return { ok: false, reason: "Use cc add <seat>." };
+};
+
 const parseCommand = (
-	kind: "doctor" | "install" | "menu" | "migrate" | "panel",
+	kind: "add" | "doctor" | "install" | "menu" | "migrate" | "panel",
 	args: readonly string[],
 ): ParsedArgs => {
+	if (kind === "add") {
+		return parseAdd(args);
+	}
 	if (kind === "migrate") {
 		return parseMigrate(args);
 	}
@@ -70,6 +83,7 @@ const parseArgs = (
 ): ParsedArgs => {
 	const [first] = args;
 	if (
+		first === "add" ||
 		first === "doctor" ||
 		first === "install" ||
 		first === "menu" ||

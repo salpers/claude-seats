@@ -41,13 +41,20 @@ In a terminal that has not sourced the shim, `cc doctor` invokes the compiler an
 may report clang errors about a missing `doctor` file. Source the checkout's shim
 as above, or open a new terminal after adding the `.zshrc` line.
 
+`cc add <seat>` appends a valid, new name to `seats.json` (starting from the
+default seats when the file is missing), runs `cc install` for the longer list,
+and writes the file only when the install succeeds. It does not log in; it prints
+the `cc @<seat> auth login` step.
+
 Real-home setup requires both explicit steps above: `cc install` creates the shared
 bin link, and you add the source line to `.zshrc`. Automated verification installs
 only into disposable fixture homes.
 
 `cc install` is idempotent. It creates missing seat directories and shared-store
-entries, links the six session entries below from each seat, and links
-`dev`/`dev2`/`dev3` settings to the `.claude` hub. It wires the statusline, disables
+entries, links the six session entries below from each seat, and links every
+other seat's settings, `CLAUDE.md`, plans, plugins, skills and workflows to the
+`.claude` hub, creating the hub's empty `CLAUDE.md` and directories when they are
+missing. It wires the statusline, disables
 waiting at usage limits, and creates or secures the router state directory with
 mode `0700`. Existing shared transcripts, seat identities and unrelated settings
 are preserved. It neither reads credentials nor logs in, and does not edit `.zshrc`.
@@ -56,7 +63,7 @@ are preserved. It neither reads credentials nor logs in, and does not edit `.zsh
 |---|---|
 | `projects/`, `file-history/`, `shell-snapshots/`, `tasks/`, `sessions/` | Same name under `<seat-home>/.claude-shared/` |
 | `history.jsonl` | `<seat-home>/.claude-shared/history.jsonl` |
-| `settings.json` in `dev`, `dev2`, `dev3` | `<seat-home>/.claude/settings.json` |
+| `settings.json`, `CLAUDE.md`, `plans/`, `plugins/`, `skills/`, `workflows/` in every seat except `main` | Same name under `<seat-home>/.claude/` |
 
 Existing unshared files/directories or links to the wrong target cause a specific
 error before installation changes anything. Correct links directly to missing

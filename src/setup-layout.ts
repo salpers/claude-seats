@@ -22,6 +22,18 @@ const sharedEntries: readonly string[] = [
 	...sharedDirectories,
 	"history.jsonl",
 ];
+// User config that Claude Code reads from its config directory; every seat uses the hub's copy.
+const hubDirectories: readonly string[] = [
+	"plans",
+	"plugins",
+	"skills",
+	"workflows",
+];
+const hubEntries: readonly string[] = [
+	"settings.json",
+	"CLAUDE.md",
+	...hubDirectories,
+];
 
 const seatLinks = (seat: Seat, home: string): readonly LayoutEntry[] => {
 	const links: LayoutEntry[] = sharedEntries.map((name) => ({
@@ -31,15 +43,34 @@ const seatLinks = (seat: Seat, home: string): readonly LayoutEntry[] => {
 		target: path.resolve(home, ".claude-shared", name),
 	}));
 	if (seat.name !== "main") {
-		links.push({
-			file: path.join(seat.directory, "settings.json"),
-			kind: "link",
-			label: `${seat.name}: settings.json`,
-			target: path.resolve(home, ".claude/settings.json"),
-		});
+		links.push(
+			...hubEntries.map(
+				(name): LayoutEntry => ({
+					file: path.join(seat.directory, name),
+					kind: "link",
+					label: `${seat.name}: ${name}`,
+					target: path.resolve(home, ".claude", name),
+				}),
+			),
+		);
 	}
 	return links;
 };
+
+const hubLayout = (home: string): readonly LayoutEntry[] => [
+	...hubDirectories.map(
+		(name): LayoutEntry => ({
+			file: path.join(home, ".claude", name),
+			kind: "directory",
+			label: `hub ${name}`,
+		}),
+	),
+	{
+		file: path.join(home, ".claude", "CLAUDE.md"),
+		kind: "file",
+		label: "hub CLAUDE.md",
+	},
+];
 
 const setupLayout = (
 	home: string,
@@ -70,6 +101,7 @@ const setupLayout = (
 			kind: "file",
 			label: "shared history.jsonl",
 		},
+		...hubLayout(home),
 		{
 			file: path.join(shared, "bin"),
 			kind: "directory",
