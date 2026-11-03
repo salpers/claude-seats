@@ -27,6 +27,7 @@ await test("doctor, install, menu and panel are standalone router commands; esca
 
 await test("add takes exactly one seat name", (): void => {
 	deepStrictEqual(parseArgs(["add", "dev4"], names), {
+		consumed: 2,
 		kind: "add",
 		ok: true,
 		seat: "dev4",

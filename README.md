@@ -60,14 +60,18 @@ Put the seat names in `~/.claude-shared/seats.json`, in registry order:
 
 ### Add a seat
 
+Sign the browser in to the new seat's account first, then run:
+
 ```zsh
-cc add dev4                # register the seat and link it like the others
-cc @dev4 auth login        # sign the browser in to this seat's account first
-cc doctor
+cc add dev4
 ```
 
-`cc add` writes `seats.json` (from the default seats if the file does not exist), then runs `cc install`.
-Run it before the first launch on the new seat, so Claude Code does not create its own `plugins/` or `skills/` there.
+1. `cc add` runs `cc install` for the new seat and adds it to `seats.json` (from the default seats if the file does not exist).
+2. Claude starts on the new seat. Its first screen asks you to log in.
+3. Type `/exit`, then run `cc doctor`.
+
+If you cancel the login, run `cc @dev4 auth login` later.
+Add a seat with `cc add`, not with a first `claude` launch, so Claude Code does not create its own `plugins/` or `skills/` there.
 
 > [!CAUTION]
 > If the file is not valid, `cc` does not start Claude. `cc doctor` shows the problem.
@@ -122,7 +126,7 @@ Run it before the first launch on the new seat, so Claude Code does not create i
 | `cc @` | Show credentials, usage and live sessions for each seat. |
 | `cc doctor` | Check the setup. Change nothing. |
 | `cc install` | Install or repair the setup. |
-| `cc add <seat>` | Add a seat to `seats.json` and install it. |
+| `cc add <seat>` | Add a seat, install it, and start Claude there to log in. |
 | `cc migrate` | Show how existing seat data moves to the shared store. Change nothing. |
 | `cc migrate --apply` | Move existing seat data to the shared store, then install. |
 | `cc menu` | Print the seat table in SwiftBar format. |

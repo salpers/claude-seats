@@ -2,9 +2,15 @@ import type { SeatName } from "./seats.ts";
 
 const noSelector = 0;
 const selectorLength = 1;
+const addLength = 2;
 
 type ParsedArgs =
-	| { readonly kind: "add"; readonly ok: true; readonly seat: string }
+	| {
+			readonly consumed: typeof addLength;
+			readonly kind: "add";
+			readonly ok: true;
+			readonly seat: SeatName;
+	  }
 	| { readonly kind: "list"; readonly ok: true }
 	| { readonly kind: "doctor"; readonly ok: true }
 	| { readonly kind: "install"; readonly ok: true }
@@ -52,11 +58,10 @@ const parseMigrate = (args: readonly string[]): ParsedArgs => {
 	return { ok: false, reason: "Use cc migrate or cc migrate --apply." };
 };
 
-const addLength = 2;
 const parseAdd = (args: readonly string[]): ParsedArgs => {
 	const [, seat] = args;
 	if (args.length === addLength && typeof seat === "string") {
-		return { kind: "add", ok: true, seat };
+		return { consumed: addLength, kind: "add", ok: true, seat };
 	}
 	return { ok: false, reason: "Use cc add <seat>." };
 };

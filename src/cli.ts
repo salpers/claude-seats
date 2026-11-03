@@ -4,14 +4,14 @@ import { parseArgs } from "./args.ts";
 import { authEnvironmentProblems } from "./claude-environment.ts";
 import { launch } from "./launch.ts";
 import { listSeats } from "./list-seats.ts";
-import { printError } from "./output.ts";
+import { printError, printNotices } from "./output.ts";
 import type { ResumeMetadata } from "./resume.ts";
 import { parseResume } from "./resume.ts";
 import type { SeatEnvironment, Selection } from "./route-seats.ts";
 import { routeSeats } from "./route-seats.ts";
 import type { Seat, SeatName, SeatsResult } from "./seats.ts";
 import { loadSeats } from "./seats.ts";
-import { setupCommand } from "./setup-command.ts";
+import { addSeatReport, setupCommand } from "./setup-command.ts";
 
 const usageError = 2;
 const unavailable = 1;
@@ -23,12 +23,14 @@ const fail = (message: string, exitCode = usageError): void => {
 	process.exitCode = exitCode;
 };
 
+type LaunchArgs = Extract<ParsedArgs, { kind: "add" | "auto" | "launch" }>;
+
 const routedSelection = async (
-	parsed: Extract<ParsedArgs, { kind: "auto" | "launch" }>,
+	parsed: LaunchArgs,
 	seats: readonly Seat[],
 	options: SeatEnvironment,
 ): Promise<Selection> => {
-	if (parsed.kind === "launch") {
+	if (parsed.kind === "add" || parsed.kind === "launch") {
 		const selection = await routeSeats(seats, options, parsed.seat);
 		return selection;
 	}
@@ -42,7 +44,7 @@ const routedSelection = async (
 };
 
 const selectLaunch = async (
-	parsed: Extract<ParsedArgs, { kind: "auto" | "launch" }>,
+	parsed: LaunchArgs,
 	seats: readonly Seat[],
 	options: SeatEnvironment,
 ): Promise<void> => {
@@ -64,14 +66,37 @@ const selectLaunch = async (
 	});
 };
 
+// A new seat has no login yet, so its first Claude screen is the login.
+const addAndLaunch = async (
+	parsed: Extract<ParsedArgs, { kind: "add" }>,
+	options: SeatEnvironment,
+): Promise<void> => {
+	const added = await addSeatReport(parsed.seat, options);
+	if (!added.ok) {
+		fail(added.messages.join("\n"), unavailable);
+		return;
+	}
+	printNotices(added.messages);
+	const registry = await loadSeats(options.home);
+	if (!registry.ok) {
+		fail(registry.reason, unavailable);
+		return;
+	}
+	await selectLaunch(parsed, registry.seats, options);
+};
+
 const selectSeats = async (
 	parsed: Extract<
 		ParsedArgs,
-		{ kind: "auto" | "launch" | "list" | "menu" | "panel" }
+		{ kind: "add" | "auto" | "launch" | "list" | "menu" | "panel" }
 	>,
 	seats: readonly Seat[],
 	options: SeatEnvironment,
 ): Promise<void> => {
+	if (parsed.kind === "add") {
+		await addAndLaunch(parsed, options);
+		return;
+	}
 	if (
 		parsed.kind === "list" ||
 		parsed.kind === "menu" ||
@@ -91,8 +116,7 @@ const select = async (
 	// Setup commands report an invalid seat config themselves.
 	if (
 		parsed.ok &&
-		(parsed.kind === "add" ||
-			parsed.kind === "doctor" ||
+		(parsed.kind === "doctor" ||
 			parsed.kind === "install" ||
 			parsed.kind === "migrate" ||
 			parsed.kind === "migrate-apply")

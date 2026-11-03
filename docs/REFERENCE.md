@@ -43,8 +43,10 @@ as above, or open a new terminal after adding the `.zshrc` line.
 
 `cc add <seat>` appends a valid, new name to `seats.json` (starting from the
 default seats when the file is missing), runs `cc install` for the longer list,
-and writes the file only when the install succeeds. It does not log in; it prints
-the `cc @<seat> auth login` step.
+and writes the file only when the install succeeds. Then it launches Claude on the
+new seat like `cc @<seat>`; with no login yet, Claude Code's first screen is the
+login. A cancelled login leaves the seat registered; `cc doctor` names the
+`cc @<seat> auth login` retry.
 
 Real-home setup requires both explicit steps above: `cc install` creates the shared
 bin link, and you add the source line to `.zshrc`. Automated verification installs
