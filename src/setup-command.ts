@@ -114,16 +114,29 @@ const setupReport = async (
 	return commandReport(command, options, registry.seats);
 };
 
+const setupOptions = (options: SeatEnvironment): SetupOptions => ({
+	env: options.env,
+	fixtureDirectory: options.env["CLAUDE_SEATS_KEYCHAIN_DIR"],
+	home: options.home,
+	state: stateDirectory(options.env, options.home),
+});
+
+const addSeatReport = async (
+	seat: string,
+	options: SeatEnvironment,
+): Promise<SetupReport> => {
+	const report = await setupReport(
+		{ kind: "add", seat },
+		setupOptions(options),
+	);
+	return report;
+};
+
 const setupCommand = async (
 	command: SetupCommand,
 	options: SeatEnvironment,
 ): Promise<void> => {
-	const report = await setupReport(command, {
-		env: options.env,
-		fixtureDirectory: options.env["CLAUDE_SEATS_KEYCHAIN_DIR"],
-		home: options.home,
-		state: stateDirectory(options.env, options.home),
-	});
+	const report = await setupReport(command, setupOptions(options));
 	if (report.ok) {
 		printReply(["display", report.messages.join("\n")]);
 	} else {
@@ -132,4 +145,4 @@ const setupCommand = async (
 	}
 };
 
-export { setupCommand };
+export { addSeatReport, setupCommand };

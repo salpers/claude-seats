@@ -173,9 +173,8 @@ const addSeat = async (
 	}
 	return {
 		messages: [
-			`Added seat ${seat}.`,
-			`Log in once with cc @${seat} auth login; the browser must sign in to this seat's account.`,
-			"Then run cc doctor.",
+			`Added seat ${seat}. Claude starts there now: log in on its first screen; the browser must sign in to this seat's account.`,
+			"Then /exit and run cc doctor.",
 		],
 		ok: true,
 	};
