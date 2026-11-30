@@ -123,6 +123,7 @@ Add a seat with `cc add`, not with a first `claude` launch, so Claude Code does 
 | `cc -r` | Resume on the best seat. Open the Claude session picker. |
 | `cc -r <session-id>` | Resume this session on the best seat. |
 | `cc @<seat> -r [<id>]` | Resume on this seat. |
+| `CLAUDE_SEATS_PREFER=<seat> cc -r <id>` | Resume on this seat while it has headroom, else on the best seat. |
 | `cc @` | Show credentials, usage and live sessions for each seat. |
 | `cc doctor` | Check the setup. Change nothing. |
 | `cc install` | Install or repair the setup. |

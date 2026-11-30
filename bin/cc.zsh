@@ -12,6 +12,8 @@ cc() {
   }
   local reply
   reply=$(command node "$_CLAUDE_SEATS_ENTRYPOINT" "$@") || return $?
+  # The preference is for this launch only; a later /seat hand-off routes freely.
+  unset CLAUDE_SEATS_PREFER
   local -a fields
   fields=("${(@0)reply}")
   case "${fields[1]}" in
