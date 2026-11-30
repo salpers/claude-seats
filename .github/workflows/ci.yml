@@ -28,4 +28,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The statusline tests run /usr/bin/python3 under a short time limit; its first call on a fresh runner is slow.
       - run: /usr/bin/python3 --version
-      - run: pnpm verify
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format
+      # One test file at a time: the statusline has a 1 s budget that a busy three-core runner misses.
+      - run: pnpm test --test-concurrency=1
