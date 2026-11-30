@@ -26,4 +26,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The statusline tests run /usr/bin/python3 under a short time limit; its first call on a fresh runner is slow.
+      - run: /usr/bin/python3 --version
       - run: pnpm verify
