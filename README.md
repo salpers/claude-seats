@@ -1,34 +1,31 @@
 # claude-seats
 
-![Node 24+](https://img.shields.io/badge/node-24%2B-339933?logo=nodedotjs&logoColor=white)
-![macOS](https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white)
-![zsh](https://img.shields.io/badge/shell-zsh-4EAA25?logo=gnubash&logoColor=white)
-![No runtime deps](https://img.shields.io/badge/runtime%20deps-0-blue)
-![License: MIT](https://img.shields.io/badge/license-MIT-yellow)
+[![CI](https://github.com/salpers/claude-seats/actions/workflows/ci.yml/badge.svg)](https://github.com/salpers/claude-seats/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**One `cc` command for Claude Code on four accounts ("seats").**
+One `cc` command for Claude Code on several accounts ("seats").
 
 `cc` starts each new session on the seat with the lowest usage.
 When a seat is at its limit, `cc -r` moves your session to a different seat.
 
 > [!NOTE]
-> This is personal tooling for one macOS user with four Claude Code logins.
+> This is personal tooling for one macOS user with several Claude Code logins.
 > It reads OAuth tokens from the macOS keychain.
 > It calls `/api/oauth/usage`, an internal Anthropic endpoint that can change without notice.
 
 ## Features
 
-| | Feature | What it does |
-|---|---|---|
-| 🧭 | **Auto-routing** | Starts each session on the seat with the lowest usage. |
-| ⚖️ | **Load spread** | Puts concurrent sessions on different seats. |
-| 🔁 | **Hand-off** | Moves a session to a different seat with `/seat` or the `/seats` pane in Claude, or with `cc -r`. |
-| ⚠️ | **Limit warning** | Shows a line in Claude when a usage window reaches 90 %. |
-| 🛟 | **Fallback** | Uses cached usage or a small probe when the usage endpoint fails. |
-| 📊 | **Statusline** | Shows the seat and its 5h / 7d usage in Claude Code. |
-| 🖥️ | **Menu bar** | Shows all seats in the macOS menu bar (SwiftBar). |
-| 🔗 | **Project sync** | Copies trust, MCP servers and allowed tools to all seats. |
-| 🏷️ | **Your seat names** | Reads the seat list from `seats.json`. |
+| Feature | What it does |
+|---|---|
+| **Auto-routing** | Starts each session on the seat with the lowest usage. |
+| **Load spread** | Puts concurrent sessions on different seats. |
+| **Hand-off** | Moves a session to a different seat with `/seat` or the `/seats` pane in Claude, or with `cc -r`. |
+| **Limit warning** | Shows a line in Claude when a usage window reaches 90 %. |
+| **Fallback** | Uses cached usage or a small probe when the usage endpoint fails. |
+| **Statusline** | Shows the seat and its 5h / 7d usage in Claude Code. |
+| **Menu bar** | Shows all seats in the macOS menu bar (SwiftBar). |
+| **Project sync** | Copies trust, MCP servers and allowed tools to all seats. |
+| **Your seat names** | Reads the seat list from `seats.json`. |
 
 ## Seats
 
