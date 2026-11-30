@@ -5,7 +5,7 @@ import { readStatuslinePrefix } from "./statusline-command.mjs";
 const maximumMs = 2500;
 const oversized = 100_000;
 
-await test("legacy deadlines cover pipelines and exited parents with inherited output pipes", async (): Promise<void> => {
+await test("prefix command deadlines cover pipelines and exited parents with inherited output pipes", async (): Promise<void> => {
 	await Promise.all(
 		[
 			"sleep 3 | cat",
@@ -16,18 +16,18 @@ await test("legacy deadlines cover pipelines and exited parents with inherited o
 			strictEqual(await readStatuslinePrefix(command, "{}"), "");
 			ok(
 				performance.now() - started < maximumMs,
-				"legacy deadline was not enforced",
+				"the deadline was not enforced",
 			);
 		}),
 	);
 });
 
-await test("legacy output overflow, failed commands and early stdin closure are quiet", async (): Promise<void> => {
+await test("prefix output overflow, failed commands and early stdin closure are quiet", async (): Promise<void> => {
 	strictEqual(await readStatuslinePrefix("yes x", "{}"), "");
 	strictEqual(await readStatuslinePrefix("exit 1", "{}"), "");
 	strictEqual(
 		await readStatuslinePrefix(
-			"printf 'Opus | repo | git:main | ctx — | a@b'",
+			"printf 'Opus | repo | git:main | ctx —'",
 			"x".repeat(oversized),
 		),
 		"Opus | repo | git:main | ctx — | ",

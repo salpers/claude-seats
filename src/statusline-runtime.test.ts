@@ -17,7 +17,7 @@ await test("runtime selection retains a usable installed Node without depending 
 	const inspected: string[] = [];
 	strictEqual(
 		await installedStatuslineCommand(
-			settings(`${saved} --legacy-command 'prefix'`),
+			settings(`${saved} --prefix-command 'prefix'`),
 			"installed",
 			(file) => {
 				inspected.push(file);

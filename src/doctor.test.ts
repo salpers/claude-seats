@@ -79,7 +79,7 @@ await test("doctor accepts wrapped statuslines and rejects duplicate settings, s
 	const wrapped = statuslineSettings(
 		JSON.stringify({
 			autoContinueAtUsageLimit: false,
-			statusLine: { command: "printf legacy", type: "command" },
+			statusLine: { command: "printf prefix", type: "command" },
 		}),
 	);
 	ok(wrapped.ok);
@@ -91,7 +91,7 @@ await test("doctor accepts wrapped statuslines and rejects duplicate settings, s
 		JSON.stringify({
 			autoContinueAtUsageLimit: false,
 			statusLine: {
-				command: "/missing/node /old/checkout/statusline-cli.ts",
+				command: "/missing/node /old/checkout/statusline-cli.mjs",
 				type: "command",
 			},
 		}),

@@ -346,33 +346,15 @@ clock keeps its valid live percentage and omits only the clock, rather than
 substituting stale cached usage. Clocks use local time. The adapter
 reads no credentials, contacts no usage endpoint and writes no state during rendering;
 the existing prefix command still runs as before. Without a prior command, it
-displays the seat/usage segment alone. Unrecognized prefix shapes pass through
-unchanged; a trailing email or recognized usage fields can still be removed.
-A fallback display name is removed only after a recognized context boundary.
+displays the seat/usage segment alone. The command's output is used as the prefix
+unchanged, so it should not print usage or account details itself.
 Failed commands produce the seat segment alone, without exposing their output
-or stderr. Legacy commands have a one-second deadline and bounded
+or stderr. A prefix command has a one-second deadline and bounded
 output. Timeout and overflow terminate the process group and close inherited
 pipes; a closed statusline reader exits quietly.
 
-The original personal script is absent from the repo. Prefix regressions use a
-synthetic renderer with independent usage windows, optional git and email segments.
-The typechecked JavaScript entrypoint starts the legacy command and flushes its
-stdin before loading the TypeScript renderer, overlapping cold Python/TypeScript
-startup without a build or generated files. The old `src/statusline-cli.ts` path
-remains a compatibility entrypoint. `pnpm benchmark:statusline`
-uses a separate representative workload: a shell wrapper, `cat`, a fresh Python
-process, a git branch lookup, a 1,000-line transcript read and fixture identity.
-It reports legacy-only and complete-adapter timings for 20 cold invocations per
-live/cache/missing case, failing if any complete sample reaches 100 ms. That is a
-measurement target, not a latency guarantee under host load or for arbitrary legacy
-commands. The legacy command's work and OS scheduling are part of the measurement.
-
-To measure a specific command explicitly, run
-`pnpm benchmark:statusline --legacy-command '/path/to/prefix-command'`.
-The benchmark supplies a disposable HOME, config directory, repository and transcript;
-commands with hardcoded external paths may still access those paths. Normal automated
-verification never runs the user's installed command. Python is otherwise only needed
-if the prefix command uses it.
+The JavaScript entrypoint starts the prefix command and flushes its stdin before
+loading the TypeScript renderer, so the two start-ups overlap without a build step.
 
 For a standalone suffix (without changing settings), pipe Claude's statusline JSON
 to `node /path/to/claude-seats/src/statusline-cli.mjs`. The same home/state overrides
@@ -418,7 +400,7 @@ snapshot was read. The override leaves the lock and claims untouched, so it has 
 launch claim for other selectors to count until its live session is registered.
 
 A selector forcibly killed while holding the lock can leave it behind. Locks older
-than 20 seconds recover automatically on the next attempt: legacy empty locks can
+than 20 seconds recover automatically on the next attempt: ownerless empty locks can
 be replaced, and new locks carry a unique owner marker and PID so a live owner is
 never displaced just because it is slow. New lock directories are published
 atomically with their marker, so simultaneous recovery attempts cannot overwrite
