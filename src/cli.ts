@@ -16,6 +16,7 @@ import { addSeatReport, setupCommand } from "./setup-command.ts";
 const usageError = 2;
 const unavailable = 1;
 const argumentOffset = 2;
+const zero = 0;
 type Environment = Readonly<Record<string, string | undefined>>;
 
 const fail = (message: string, exitCode = usageError): void => {
@@ -24,6 +25,21 @@ const fail = (message: string, exitCode = usageError): void => {
 };
 
 type LaunchArgs = Extract<ParsedArgs, { kind: "add" | "auto" | "launch" }>;
+
+// A resumed session stays on its seat while that seat has headroom, which keeps its prompt cache.
+const routePreferred = async (
+	candidates: readonly Seat[],
+	options: SeatEnvironment,
+): Promise<Selection> => {
+	const preferred = candidates.filter(
+		(seat) => seat.name === options.env["CLAUDE_SEATS_PREFER"],
+	);
+	if (preferred.length === zero) {
+		return { exitCode: unavailable, ok: false, reason: "no preferred seat" };
+	}
+	const kept = await routeSeats(preferred, options);
+	return kept;
+};
 
 const routedSelection = async (
 	parsed: LaunchArgs,
@@ -36,10 +52,12 @@ const routedSelection = async (
 	}
 	// /seat without a name moves the session to the best seat other than its own.
 	const avoided = options.env["CLAUDE_SEATS_AVOID"];
-	const selection = await routeSeats(
-		seats.filter((seat) => seat.name !== avoided),
-		options,
-	);
+	const candidates = seats.filter((seat) => seat.name !== avoided);
+	const kept = await routePreferred(candidates, options);
+	if (kept.ok) {
+		return kept;
+	}
+	const selection = await routeSeats(candidates, options);
 	return selection;
 };
 
