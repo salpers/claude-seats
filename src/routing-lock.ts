@@ -11,7 +11,7 @@ const one = 1;
 const directoryMode = 0o700;
 const retryMs = 20;
 const attempts = 100;
-// Allow more than the old 15-second probe window before recovering legacy locks.
+// Allow more than the old 15-second probe window before recovering ownerless locks.
 const staleMs = 20_000;
 const ownerPattern = /^owner-(?<pid>\d+)-[a-f\d-]{36}$/u;
 type LockResult =
@@ -56,7 +56,7 @@ const ownerIsDead = (owner: string): boolean => {
 const recoverOwner = async (lock: string, aged: boolean): Promise<boolean> => {
 	const entries = await readdir(lock);
 	if (entries.length === zero) {
-		// An ownerless legacy lock names no pid, so only its age shows it is orphaned.
+		// An ownerless lock names no pid, so only its age shows it is orphaned.
 		return aged;
 	}
 	const [owner] = entries;

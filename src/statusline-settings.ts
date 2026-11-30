@@ -17,8 +17,8 @@ const wrapStatusline = (text: string, command: string): SettingsEdit => {
 	if (!(parsed.ok && value.ok && isRecord(value.value))) {
 		return { ok: false };
 	}
-	const legacy = value.value["command"];
-	if (value.value["type"] !== "command" || typeof legacy !== "string") {
+	const existing = value.value["command"];
+	if (value.value["type"] !== "command" || typeof existing !== "string") {
 		return { ok: false };
 	}
 	return {
@@ -26,7 +26,7 @@ const wrapStatusline = (text: string, command: string): SettingsEdit => {
 		text: editObject(parsed.object, [
 			{
 				name: "command",
-				text: JSON.stringify(rewrapStatuslineCommand(legacy, command)),
+				text: JSON.stringify(rewrapStatuslineCommand(existing, command)),
 			},
 		]),
 	};

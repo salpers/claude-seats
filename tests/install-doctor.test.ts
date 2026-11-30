@@ -110,7 +110,7 @@ const seedExisting = async (setup: Fixture): Promise<void> => {
 		path.join(setup.home, ".claude/settings.json"),
 		JSON.stringify({
 			permissions: { allow: ["Read"] },
-			statusLine: { command: "printf legacy", padding: 2, type: "command" },
+			statusLine: { command: "printf prefix", padding: 2, type: "command" },
 		}),
 	);
 	await Promise.all(
@@ -132,7 +132,7 @@ const assertIdempotent = async (setup: Fixture): Promise<void> => {
 	strictEqual(await readFile(settings, "utf8"), before);
 	strictEqual(afterStat.mtimeMs, beforeStat.mtimeMs);
 	ok(before.includes('"permissions":{"allow":["Read"]}'));
-	ok(before.includes("--legacy-command"));
+	ok(before.includes("--prefix-command"));
 };
 await test("install is idempotent and preserves settings, local identity, transcripts, and api config", async (context: Context): Promise<void> => {
 	const setup = await fixture(context);

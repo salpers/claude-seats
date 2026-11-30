@@ -3,7 +3,7 @@ import path from "node:path";
 type Wrapper =
 	| {
 			readonly ok: true;
-			readonly legacy: string | false;
+			readonly prefix: string | false;
 			readonly node: string;
 			readonly entrypoint: string;
 	  }
@@ -12,7 +12,7 @@ const start = 0;
 const shellQuote = (text: string): string =>
 	`'${text.replaceAll("'", String.raw`'\''`)}'`;
 const wrapperPattern =
-	/^'(?<node>(?:[^']|'\\'')*)' '(?<entrypoint>(?:[^']|'\\'')*)'(?: --legacy-command '(?<legacy>(?:[^']|'\\'')*)')?$/u;
+	/^'(?<node>(?:[^']|'\\'')*)' '(?<entrypoint>(?:[^']|'\\'')*)'(?: --prefix-command '(?<prefix>(?:[^']|'\\'')*)')?$/u;
 const unquote = (text: string): string =>
 	text.replaceAll(String.raw`'\''`, "'");
 
@@ -26,9 +26,7 @@ const isWrapperPaths = (node: unknown, entrypoint: unknown): boolean => {
 		path.isAbsolute(nodePath) &&
 		path.basename(nodePath) === "node" &&
 		path.isAbsolute(entrypointPath) &&
-		["statusline-cli.ts", "statusline-cli.mjs"].includes(
-			path.basename(entrypointPath),
-		) &&
+		path.basename(entrypointPath) === "statusline-cli.mjs" &&
 		path.basename(path.dirname(entrypointPath)) === "src"
 	);
 };
@@ -36,7 +34,7 @@ const isWrapperPaths = (node: unknown, entrypoint: unknown): boolean => {
 const wrapperFromGroups = (
 	groups: Readonly<Record<string, string>>,
 ): Wrapper => {
-	const { node, entrypoint, legacy } = groups;
+	const { node, entrypoint, prefix } = groups;
 	if (
 		typeof node !== "string" ||
 		typeof entrypoint !== "string" ||
@@ -44,19 +42,19 @@ const wrapperFromGroups = (
 	) {
 		return { ok: false };
 	}
-	if (typeof legacy === "string") {
+	if (typeof prefix === "string") {
 		return {
 			entrypoint: unquote(entrypoint),
-			legacy: unquote(legacy),
 			node: unquote(node),
 			ok: true,
+			prefix: unquote(prefix),
 		};
 	}
 	return {
 		entrypoint: unquote(entrypoint),
-		legacy: false,
 		node: unquote(node),
 		ok: true,
+		prefix: false,
 	};
 };
 
@@ -77,21 +75,21 @@ const originalCommand = (command: string): string | false => {
 	let wrapper = parseWrapper(current);
 	// Old Node/checkouts may no longer exist; recover the prefix command without executing them.
 	while (wrapper.ok) {
-		if (wrapper.legacy === false) {
+		if (wrapper.prefix === false) {
 			return false;
 		}
-		current = wrapper.legacy;
+		current = wrapper.prefix;
 		wrapper = parseWrapper(current);
 	}
 	return current;
 };
 
-const rewrapStatuslineCommand = (legacy: string, command: string): string => {
-	const original = originalCommand(legacy);
+const rewrapStatuslineCommand = (existing: string, command: string): string => {
+	const original = originalCommand(existing);
 	if (original === false) {
 		return command;
 	}
-	return `${command} --legacy-command ${shellQuote(original)}`;
+	return `${command} --prefix-command ${shellQuote(original)}`;
 };
 
 export { parseWrapper, rewrapStatuslineCommand, shellQuote };

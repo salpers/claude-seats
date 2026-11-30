@@ -22,12 +22,12 @@ for await (const chunk of process.stdin) {
 	input += String(chunk);
 }
 let prefix = Promise.resolve("");
-if (option === "--legacy-command" && typeof command === "string") {
+if (option === "--prefix-command" && typeof command === "string") {
 	prefix = readStatuslinePrefix(command, input);
-	// Flush stdin/EOF so shell capture can start Python before synchronous TS stripping.
+	// Flush stdin/EOF so the prefix command starts before the TypeScript renderer loads.
 	await setImmediate();
 }
-// Compile the usage modules while the legacy Python process starts.
+// Compile the usage modules while the prefix command runs.
 const { renderStatuslineSegment } = await import("./statusline-segment.ts");
 const [before, segment] = await Promise.all([
 	prefix,

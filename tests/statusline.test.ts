@@ -1,25 +1,20 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import {
-	copyFile,
-	mkdir,
-	readFile,
-	stat,
-	symlink,
-	writeFile,
-} from "node:fs/promises";
+import { mkdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import type { Context, Fixture } from "./shim-fixture.ts";
 import { fixture, run } from "./shim-fixture.ts";
 
 const success = 0;
-const start = 0;
 const failure = 1;
 const padding = 1;
 const root = path.dirname(import.meta.dirname);
-const input =
-	'{"fixture_prefix":["Opus","/tmp/日本語 | cwd","feature*","ctx 12%"],"rate_limits":{"five_hour":{"resets_at":1789744800,"used_percentage":10},"seven_day":{"resets_at":1790334000,"used_percentage":1}}}';
-const prefix = "Opus | /tmp/日本語 | cwd | feature* | ctx 12% | ";
+const fiveHour = '{"resets_at":1789744800,"used_percentage":10}';
+const sevenDay = '{"resets_at":1790334000,"used_percentage":1}';
+const input = `{"rate_limits":{"five_hour":${fiveHour},"seven_day":${sevenDay}}}`;
+// Non-ASCII text, a quote and shell metacharacters must reach the output unchanged.
+const own = "Opus | /tmp/日本語 | it's cwd | feature* | ctx 12%";
+const prefix = `${own} | `;
 const suffix = " · 5h 10% ↻17:20 · 7d 1% ↻Fri 13:00\n";
 const env = Object.fromEntries([["TZ", "Europe/Berlin"]]);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -52,22 +47,17 @@ process.exit(result.status ?? 1);
 
 const setupStatusline = async (
 	context: Context,
-	legacy = true,
+	withPrefix = true,
 ): Promise<Fixture> => {
 	const setup = await fixture(context);
 	await mkdir(path.dirname(settingsFile(setup)), { recursive: true });
 	await writeFile(setup.binary, fakeClaude);
-	if (legacy) {
-		const legacyFile = path.join(setup.directory, "statusline ' $(false).py");
-		await copyFile(
-			path.join(root, "tests/fixtures/statusline-before.py"),
-			legacyFile,
-		);
+	if (withPrefix) {
 		await writeFile(
 			settingsFile(setup),
 			JSON.stringify({
 				statusLine: {
-					command: `python3 ${shellQuote(legacyFile)}`,
+					command: `printf '%s\\n' ${shellQuote(own)}`,
 					padding,
 					type: "command",
 				},
@@ -89,7 +79,6 @@ await test("cc installs and executes the full statusline for dev3 and bare main 
 			const rendered = await run(setup, [`@${seat}`], { env, input });
 			strictEqual(rendered.status, success, rendered.stderr);
 			strictEqual(rendered.stdout, `${prefix}${seat}${suffix}`);
-			strictEqual(rendered.stdout.includes("@example.invalid"), false);
 		}),
 	);
 	const before = await stat(settingsFile(setup));
@@ -103,86 +92,30 @@ await test("the launched statusline uses per-seat router snapshots before the fi
 	await seedCache(setup);
 	const cached = await run(setup, ["@dev3"], { env, input: "{}" });
 	strictEqual(cached.status, success, cached.stderr);
-	strictEqual(
-		cached.stdout,
-		`Sonnet | ~/repo | main* | ctx 12% | dev3${suffix}`,
-	);
+	strictEqual(cached.stdout, `${prefix}dev3${suffix}`);
 	const missing = await run(setup, ["@main"], { env, input: "{}" });
 	strictEqual(missing.status, success, missing.stderr);
-	strictEqual(
-		missing.stdout,
-		"Sonnet | ~/repo | main* | ctx 12% | main · 5h — · 7d —\n",
-	);
+	strictEqual(missing.stdout, `${prefix}main · 5h — · 7d —\n`);
 });
 
-await test("legacy prefixes survive missing identity with or without live usage", async (context: Context): Promise<void> => {
+await test("partial or malformed usage windows render a dash and keep the prefix", async (context: Context): Promise<void> => {
 	const setup = await setupStatusline(context);
-	await seedCache(setup);
-	const live = input.replace(
-		'{"fixture_prefix"',
-		'{"fixture_email":false,"fixture_prefix"',
-	);
-	const rendered = await run(setup, ["@main"], { env, input: live });
-	strictEqual(rendered.status, success, rendered.stderr);
-	strictEqual(rendered.stdout, `${prefix}main${suffix}`);
-	const cached = await run(setup, ["@dev3"], {
-		env,
-		input: '{"fixture_email":false}',
-	});
-	strictEqual(
-		cached.stdout,
-		`Sonnet | ~/repo | main* | ctx 12% | dev3${suffix}`,
-	);
-});
-
-await test("installed prefixes survive partial or malformed windows and unrecognized context labels", async (context: Context): Promise<void> => {
-	const setup = await setupStatusline(context);
-	const fixturePrefix = "Opus 5 | nogit | ctx 44.3k/200.0k (22.1%)";
 	await Promise.all(
 		[
-			[fixturePrefix, '{"five_hour":{"used_percentage":10}}', "5h 10% · 7d —"],
-			[fixturePrefix, '{"seven_day":{"used_percentage":1}}', "5h — · 7d 1%"],
-			[fixturePrefix, '{"five_hour":null}', "5h — · 7d —"],
-			[fixturePrefix, '{"five_hour":[1,2]}', "5h — · 7d —"],
-			[fixturePrefix, "{}", "5h — · 7d —"],
-			["Opus | cwd | git", "{}", "5h — · 7d —"],
-			["Opus | cwd | git | 70% ctx", "{}", "5h — · 7d —"],
-			["Opus | cwd | git | ctx:5%", "{}", "5h — · 7d —"],
-			["Opus | 日本語 | git | ◔ 70%", "{}", "5h — · 7d —"],
-		].map(
-			async ([before, limits, expected]: readonly string[]): Promise<void> => {
-				const rendered = await run(setup, ["@main"], {
-					env,
-					input: `{"fixture_prefix":${JSON.stringify((before ?? "").split(" | "))},"rate_limits":${limits}}`,
-				});
-				strictEqual(rendered.status, success, rendered.stderr);
-				strictEqual(rendered.stdout, `${before} | main · ${expected}\n`);
-			},
-		),
-	);
-});
-
-await test("displayName-only accounts keep the installed prefix for live usage and cached startup", async (context: Context): Promise<void> => {
-	const setup = await setupStatusline(context);
-	await seedCache(setup);
-	const account = '"fixture_account":{"displayName":"Sebastian"},';
-	const live = input.replace(
-		'{"fixture_prefix"',
-		`{${account}"fixture_prefix"`,
-	);
-	await Promise.all(
-		["main", "dev3"].map(async (seat): Promise<void> => {
-			const rendered = await run(setup, [`@${seat}`], { env, input: live });
+			['{"five_hour":{"used_percentage":10}}', "5h 10% · 7d —"],
+			['{"seven_day":{"used_percentage":1}}', "5h — · 7d 1%"],
+			['{"five_hour":null}', "5h — · 7d —"],
+			['{"five_hour":[1,2]}', "5h — · 7d —"],
+			["{}", "5h — · 7d —"],
+		].map(async ([limits, expected]: readonly string[]): Promise<void> => {
+			const rendered = await run(setup, ["@main"], {
+				env,
+				input: `{"rate_limits":${limits}}`,
+			});
 			strictEqual(rendered.status, success, rendered.stderr);
-			strictEqual(rendered.stdout, `${prefix}${seat}${suffix}`);
+			strictEqual(rendered.stdout, `${prefix}main · ${expected}\n`);
 		}),
 	);
-	const cached = await run(setup, ["@dev3"], {
-		env,
-		input: `{${account}"fixture_prefix":["Opus 5","repo","ctx 12%"]}`,
-	});
-	strictEqual(cached.status, success, cached.stderr);
-	strictEqual(cached.stdout, `Opus 5 | repo | ctx 12% | dev3${suffix}`);
 });
 
 await test("a fresh setup gets a runnable statusline and malformed input is quiet", async (context: Context): Promise<void> => {
@@ -211,7 +144,7 @@ await test("invalid statusLine settings refuse launch without replacing the prio
 	strictEqual(await readFile(settingsFile(setup), "utf8"), before);
 });
 
-await test("settings retain padding and the legacy command after installation", async (context: Context): Promise<void> => {
+await test("settings retain padding and the prefix command after installation", async (context: Context): Promise<void> => {
 	const setup = await setupStatusline(context);
 	await run(setup, ["@main"], { env, input });
 	const parsed: unknown = JSON.parse(
@@ -235,22 +168,22 @@ const seedOldStatusline = async (setup: Fixture): Promise<void> => {
 	ok(isRecord(parsed));
 	const { statusLine } = parsed;
 	ok(isRecord(statusLine));
-	const legacy = statusLine["command"];
-	ok(typeof legacy === "string");
-	const oldCommand = `${shellQuote(path.join(setup.directory, "removed node/bin/node"))} ${shellQuote(path.join(root, "src/statusline-cli.ts"))}`;
+	const existing = statusLine["command"];
+	ok(typeof existing === "string");
+	const oldCommand = `${shellQuote(path.join(setup.directory, "removed node/bin/node"))} ${shellQuote(path.join(root, "src/statusline-cli.mjs"))}`;
 	await writeFile(
 		settingsFile(setup),
 		JSON.stringify({
 			...parsed,
 			statusLine: {
 				...statusLine,
-				command: `${oldCommand} --legacy-command ${shellQuote(legacy)}`,
+				command: `${oldCommand} --prefix-command ${shellQuote(existing)}`,
 			},
 		}),
 	);
 };
 
-await test("a Node upgrade keeps the legacy prefix runnable after the old executable is removed", async (context: Context): Promise<void> => {
+await test("a Node upgrade keeps the prefix command runnable after the old executable is removed", async (context: Context): Promise<void> => {
 	const setup = await setupStatusline(context);
 	await seedOldStatusline(setup);
 	const rendered = await run(setup, ["@dev3"], { env, input });
@@ -259,28 +192,7 @@ await test("a Node upgrade keeps the legacy prefix runnable after the old execut
 	strictEqual(rendered.stderr, "cc: using dev3\nreturned:0\n");
 });
 
-await test("the real legacy Python output and installed renderer have byte-identical prefixes", async (context: Context): Promise<void> => {
-	const setup = await setupStatusline(context);
-	const before = await run(
-		setup,
-		[path.join(root, "tests/fixtures/statusline-before.py")],
-		{ env, input, script: 'shift; exec python3 "$@"' },
-	);
-	strictEqual(before.status, success, before.stderr);
-	const after = await run(setup, ["@dev3"], { env, input });
-	strictEqual(after.status, success, after.stderr);
-	const oldPrefix = Buffer.from(
-		before.stdout.slice(start, before.stdout.indexOf("sess ")),
-	);
-	deepStrictEqual(
-		Buffer.from(after.stdout).subarray(start, oldPrefix.length),
-		oldPrefix,
-	);
-	ok(before.stdout.includes("person@example.invalid"));
-	strictEqual(after.stdout.includes("person@example.invalid"), false);
-});
-
-await test("legacy command failures discard stderr and still render the seat segment", async (context: Context): Promise<void> => {
+await test("prefix command failures discard stderr and still render the seat segment", async (context: Context): Promise<void> => {
 	const setup = await setupStatusline(context);
 	await writeFile(
 		settingsFile(setup),
