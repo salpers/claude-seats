@@ -17,9 +17,14 @@ const recordFallback = async (
 	directory: string,
 	rows: readonly RoutingSeat[],
 	{
+		drain,
 		probe,
 		resume,
-	}: Readonly<{ probe: SeatProbe; resume: DecisionOptions["resume"] }>,
+	}: Readonly<{
+		drain: DecisionOptions["drain"];
+		probe: SeatProbe;
+		resume: DecisionOptions["resume"];
+	}>,
 ): Promise<RoutingResult> => {
 	const stored = await readFallbackState(directory);
 	if (!stored.ok) {
@@ -36,6 +41,7 @@ const recordFallback = async (
 		return unavailable;
 	}
 	const result = await recordDecision(prepared.rows, createStateIo(directory), {
+		drain,
 		lastFallbackSeat: prepared.state.lastSeat,
 		now: Date.now(),
 		resume,
@@ -63,14 +69,15 @@ const routingMode = (mode: SeatName | LockedOptions): LockedOptions => {
 const recordSelection = async (
 	directory: string,
 	readSeats: () => readonly RoutingSeat[] | Promise<readonly RoutingSeat[]>,
-	{ manual, probe, resume }: LockedOptions,
+	{ drain, manual, probe, resume }: LockedOptions,
 ): Promise<RoutingResult> => {
 	// Counts and claims must be read under the same lock as reservation and audit writes.
 	const rows = await readSeats();
 	if (probe && typeof manual !== "string") {
-		return recordFallback(directory, rows, { probe, resume });
+		return recordFallback(directory, rows, { drain, probe, resume });
 	}
 	return recordDecision(rows, createStateIo(directory), {
+		drain,
 		manual,
 		now: Date.now(),
 		resume,

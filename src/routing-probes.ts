@@ -10,6 +10,7 @@ interface LockedOptions {
 	readonly manual?: SeatName | undefined;
 	readonly probe?: SeatProbe | undefined;
 	readonly resume?: DecisionOptions["resume"];
+	readonly drain?: DecisionOptions["drain"];
 }
 const prepareRoutingProbes = async (
 	directory: string,

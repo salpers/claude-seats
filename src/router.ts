@@ -35,6 +35,7 @@ interface Decision {
 		| "manual"
 		| "all seats exhausted"
 		| "usage unavailable"
+		| typeof drainReason
 		| typeof fallbackReason
 		| typeof rankingReason;
 	readonly rows: readonly RoutingRow[];
@@ -43,14 +44,18 @@ interface RoutingOptions {
 	readonly now: number;
 	readonly manual?: SeatName | undefined;
 	readonly lastFallbackSeat?: SeatName;
+	readonly drain?: readonly SeatName[] | undefined;
 }
 const claimLifetimeMs = 10_000;
 const exhausted = 100;
 const nearLimit = 90;
 const zero = 0;
 const one = 1;
+const both = 2;
 const rankingReason =
 	"fewest live sessions + claims; below 90% 5h first; lowest 7d; registry order";
+const drainReason =
+	"drain: below 90% 5h first; draining seats first, highest 7d; then normal ranking";
 const fallbackReason = "fallback: fewest live sessions + claims; round-robin";
 const activeClaim = (claim: Claim, now: number): boolean =>
 	claim.createdAt <= now && now - claim.createdAt < claimLifetimeMs;
@@ -146,6 +151,12 @@ const rankingUsage = (window: number | "unknown"): number => {
 	}
 	return window;
 };
+const drainUsage = (window: number | "unknown"): number => {
+	if (window === "unknown") {
+		return Number.NEGATIVE_INFINITY;
+	}
+	return window;
+};
 // Two unknown windows tie instead of yielding Infinity - Infinity = NaN.
 const compareUsage = (left: number, right: number): number =>
 	Number(left > right) - Number(left < right);
@@ -154,6 +165,33 @@ const compare = (left: RoutingRow, right: RoutingRow): number =>
 	Number(rankingUsage(left.fiveHour) >= nearLimit) -
 		Number(rankingUsage(right.fiveHour) >= nearLimit) ||
 	compareUsage(rankingUsage(left.sevenDay), rankingUsage(right.sevenDay));
+// Draining fills one weekly window at a time, so a manual reset is spent on a full seat.
+const compareDrain =
+	(drain: readonly SeatName[]) =>
+	(left: RoutingRow, right: RoutingRow): number => {
+		const draining =
+			Number(drain.includes(left.seat)) + Number(drain.includes(right.seat));
+		return (
+			Number(rankingUsage(left.fiveHour) >= nearLimit) -
+				Number(rankingUsage(right.fiveHour) >= nearLimit) ||
+			Number(drain.includes(right.seat)) - Number(drain.includes(left.seat)) ||
+			// Seats without a reset left keep the normal ranking among themselves.
+			Number(draining === both) *
+				compareUsage(drainUsage(right.sevenDay), drainUsage(left.sevenDay)) ||
+			compare(left, right)
+		);
+	};
+const rankingFor = (
+	drain: readonly SeatName[],
+): Readonly<{
+	order: (left: RoutingRow, right: RoutingRow) => number;
+	reason: typeof drainReason | typeof rankingReason;
+}> => {
+	if (drain.length > zero) {
+		return { order: compareDrain(drain), reason: drainReason };
+	}
+	return { order: compare, reason: rankingReason };
+};
 const chooseFallback = (
 	rows: readonly RoutingRow[],
 	lastFallbackSeat: SeatName,
@@ -181,18 +219,19 @@ const chooseFallback = (
 const chooseSeat = (
 	seats: readonly RoutingSeat[],
 	claims: readonly Claim[],
-	{ now, manual, lastFallbackSeat = "none" }: RoutingOptions,
+	{ now, manual, lastFallbackSeat = "none", drain = [] }: RoutingOptions,
 ): Decision => {
 	// `seats` arrive in registry order; toSorted is stable, so ties and fallback rotation keep it.
 	const rows = seats.map((seat) => snapshot(seat, claims, now));
 	if (typeof manual === "string") {
 		return { mode: "manual", reason: "manual", rows, seat: manual };
 	}
+	const ranking = rankingFor(drain);
 	const [first] = rows
 		.filter((row) => row.status === "healthy")
-		.toSorted(compare);
+		.toSorted(ranking.order);
 	if (first) {
-		return { mode: "auto", reason: rankingReason, rows, seat: first.seat };
+		return { mode: "auto", reason: ranking.reason, rows, seat: first.seat };
 	}
 	return chooseFallback(rows, lastFallbackSeat);
 };
