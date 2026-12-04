@@ -121,6 +121,8 @@ Add a seat with `cc add`, not with a first `claude` launch, so Claude Code does 
 | `cc -r <session-id>` | Resume this session on the best seat. |
 | `cc @<seat> -r [<id>]` | Resume on this seat. |
 | `CLAUDE_SEATS_PREFER=<seat> cc -r <id>` | Resume on this seat while it has headroom, else on the best seat. |
+| `CLAUDE_SEATS_DRAIN_UNTIL=<date> cc` | Until this date, start on the healthy seat with the highest weekly usage, so one seat fills at a time. |
+| `CLAUDE_SEATS_DRAIN_SKIP=<seat>,<seat>` | Seats that drain mode ranks normally and after the draining seats. |
 | `cc @` | Show credentials, usage and live sessions for each seat. |
 | `cc doctor` | Check the setup. Change nothing. |
 | `cc install` | Install or repair the setup. |

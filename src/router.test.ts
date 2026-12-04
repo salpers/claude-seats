@@ -233,3 +233,33 @@ await test("either known exhausted window excludes a partial row", (): void => {
 		);
 	}
 });
+
+await test("drain fills the fullest draining seat first and ranks the other seats normally after them", (): void => {
+	const rows = [
+		row("main", { fiveHour: 95, sevenDay: 93 }),
+		row("dev", { sevenDay: 38 }),
+		row("dev3", { sevenDay: 80 }),
+		row("dev4", { live: 9, sevenDay: 75 }),
+	];
+	const drain = ["main", "dev", "dev4"];
+	const decision = chooseSeat(rows, [], { drain, now });
+	strictEqual(decision.seat, "dev4");
+	strictEqual(decision.reason.startsWith("drain"), true);
+	strictEqual(chooseSeat(rows, [], { now }).seat, "dev");
+	strictEqual(
+		chooseSeat(
+			[row("dev2", { sevenDay: 60 }), row("dev3", { sevenDay: 20 })],
+			[],
+			{ drain: [], now },
+		).seat,
+		"dev3",
+	);
+	strictEqual(
+		chooseSeat(
+			[row("dev", { fiveHour: 95 }), row("dev2", { live: 3 }), row("dev3")],
+			[],
+			{ drain: ["dev"], now },
+		).seat,
+		"dev3",
+	);
+});

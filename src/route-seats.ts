@@ -118,6 +118,20 @@ const routingFailure = (reason: string, directory: string): Selection => {
 	return { exitCode: unavailable, ok: false, reason };
 };
 
+// Self-expiring: an unset or unparsable date compares false. A seat whose reset is spent is skipped.
+const drainSeats = (
+	seats: readonly Seat[],
+	env: SeatEnvironment["env"],
+): readonly SeatName[] => {
+	if (!(Date.now() < Date.parse(env["CLAUDE_SEATS_DRAIN_UNTIL"] ?? ""))) {
+		return [];
+	}
+	const skipped = (env["CLAUDE_SEATS_DRAIN_SKIP"] ?? "").split(",");
+	return seats
+		.map((seat) => seat.name)
+		.filter((name) => !skipped.includes(name));
+};
+
 const routeSeats = async (
 	seats: readonly Seat[],
 	{ env, home, resume }: SeatEnvironment,
@@ -131,6 +145,7 @@ const routeSeats = async (
 		stateDirectory(env, home),
 		async () => routingRows(seats, rows),
 		{
+			drain: drainSeats(seats, env),
 			manual,
 			probe: async (name: SeatName): Promise<ProbeResult> => {
 				const seat = seats.find((entry) => entry.name === name);
