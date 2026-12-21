@@ -236,6 +236,11 @@ picker. `cc @dev -r` and `cc @dev -r <session-id>` pin the resume to `dev`, even
 when automatic routing would refuse it. Leading `--resume` works the same way.
 Resume uses the same claims, ranking, fallback, and exhaustion checks as new sessions.
 
+Since 2.1.339, Claude Code asks before it continues a session that another account started,
+and then continues in a copy with a new session ID. `cc` exports
+`CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` unless the variable is already set, so any seat
+continues the original session. Plain `claude` still asks.
+
 `CLAUDE_SEATS_PREFER=<seat> cc -r <session-id>` keeps a session on that seat while it has
 headroom, which keeps its prompt cache, and routes automatically when the seat is exhausted
 or unknown. The preference covers one launch; a later `/seat` hand-off routes freely.

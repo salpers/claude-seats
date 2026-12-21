@@ -213,6 +213,7 @@ To open the pane with a key, add this binding to the `Chat` context in `~/.claud
 - When the 5h or 7d window reaches 90 %, a line under the prompt shows the usage and points to `/seats`.
 - Before the first prompt, a session has nothing to resume. Then `cc` starts a new session on the new seat.
 - The new seat has no prompt cache for the session. The first turn reads the full context again and counts against the new seat.
+- Claude Code normally asks before a session continues on another account. `cc` turns this prompt off for all launches (`CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`), so the session keeps its ID and transcript. The new account receives the full history, and the admins of its organization may be able to read it.
 - `/seat` and `/seats` need Claude Code 2.1.287 or newer. For each launch, `cc` loads the `seat-handoff` mod from [`mod/`](mod/).
 
 Without `/seat`: quit Claude, run `cc -r` in the same project directory, then select the session in the picker.

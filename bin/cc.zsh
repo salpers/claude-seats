@@ -48,7 +48,9 @@ cc() {
         unset CLAUDE_SEATS_AVOID
         export CLAUDE_SEATS_HANDOFF_FILE="$handoff" CLAUDE_SEATS_CURRENT="${fields[6]}" CLAUDE_SEATS_NAMES="${fields[7]}" CLAUDE_SEATS_ENTRYPOINT="$_CLAUDE_SEATS_ENTRYPOINT"
         export CLAUDE_CODE_PLUGIN_DIRS="${_CLAUDE_SEATS_ENTRYPOINT:h:h}/mod${CLAUDE_CODE_PLUGIN_DIRS:+:$CLAUDE_CODE_PLUGIN_DIRS}"
-        exec -- "${fields[3]}" "$@"
+        # Seats share transcripts; without this, Claude forks a session that another seat started.
+      export CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG="${CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG:-1}"
+      exec -- "${fields[3]}" "$@"
       )
       local -i result=$?
       local -a target

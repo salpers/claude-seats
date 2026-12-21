@@ -24,6 +24,7 @@ await appendFile(env.CLAUDE_SEATS_TEST_LOG, JSON.stringify({
   args,
   avoid: env.CLAUDE_SEATS_AVOID ?? "",
   config: env.CLAUDE_CONFIG_DIR ?? "",
+  accountDialog: env.CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG ?? "",
   current: env.CLAUDE_SEATS_CURRENT,
   file: env.CLAUDE_SEATS_HANDOFF_FILE,
   names: env.CLAUDE_SEATS_NAMES,
@@ -37,6 +38,7 @@ if (first) {
 `;
 
 interface Launch {
+	readonly accountDialog: string;
 	readonly args: readonly string[];
 	readonly avoid: string;
 	readonly config: string;
@@ -99,6 +101,7 @@ const assertDevToDev3 = async (
 		[path.join(setup.home, ".claude-dev"), [], "dev", "main dev dev2 dev3"],
 	);
 	ok(first.plugins.startsWith(path.join(root, "mod")));
+	deepStrictEqual([first.accountDialog, second.accountDialog], ["1", "1"]);
 	deepStrictEqual(
 		[second.config, second.args, second.current],
 		[path.join(setup.home, ".claude-dev3"), ["--resume", sessionId], "dev3"],
